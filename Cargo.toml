@@ -1,0 +1,51 @@
+[package]
+name = "jfr-exporter"
+version = "0.1.0"
+edition = "2021"
+description = "Sidecar that uploads closed JFR chunk files from a local directory to S3 when a toggle flips"
+
+[[bin]]
+name = "jfr-exporter"
+path = "src/main.rs"
+
+[dependencies]
+# async runtime
+tokio = { version = "=1.50.0", features = ["rt-multi-thread", "macros", "time", "io-util", "signal", "fs"] }
+# CLI + env var reading
+clap = { version = "=4.6.0", features = ["derive", "env"] }
+# error handling
+anyhow = "=1.0.94"
+# serialization
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.150"
+# S3 (uses rustls by default; no OpenSSL needed)
+aws-sdk-s3 = "=1.135.0"
+aws-config = "=1.8.13"
+# Zstandard compression
+zstd = "=0.13.3"
+# date/time with serde and formatting support
+time = { version = "=0.3.47", features = ["serde", "formatting", "parsing"] }
+# structured logging
+tracing = "=0.1.44"
+tracing-subscriber = { version = "=0.3.19", features = ["env-filter"] }
+# async trait — used by uploader S3 mock injection
+async-trait = "=0.1.83"
+# random number generation — used by uploader retry jitter
+rand = "=0.8.5"
+# temp file creation — used by uploader redaction and tests
+tempfile = "=3.15.0"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+format_push_string = "warn"
+missing_errors_doc = "allow"
+doc_markdown = "allow"
+if_not_else = "allow"
+doc_link_with_quotes = "allow"
+pub_underscore_fields = "allow"
+
+[profile.release]
+strip = true

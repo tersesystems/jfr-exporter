@@ -1,0 +1,2 @@
+# Linker for the musl Docker target is set via CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER
+# in build.sh (musl-gcc on Linux, zig via cargo-zigbuild on macOS).

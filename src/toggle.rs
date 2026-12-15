@@ -8,6 +8,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use tracing::{info, warn};
 
+/// Keeps `lookback_seconds * NS_PER_SEC` (see `Scanner::backfill`) within i64.
+const MAX_LOOKBACK_SECONDS: i64 = i64::MAX / 1_000_000_000;
+/// Keeps `duration_seconds * 1_000` (see `TogglePoller::poll`) within i64.
+const MAX_DURATION_SECONDS: i64 = i64::MAX / 1_000;
+
 /// Deserialized from toggle.json. Missing/invalid fields are caught in `read_toggle`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct ToggleConfig {
@@ -80,13 +85,38 @@ pub fn read_toggle(path: &Path) -> Option<ToggleConfig> {
         }
     }
 
-    match serde_json::from_value::<ToggleConfig>(raw) {
-        Ok(cfg) => Some(cfg),
+    let cfg = match serde_json::from_value::<ToggleConfig>(raw) {
+        Ok(cfg) => cfg,
         Err(e) => {
             warn!(path = %path.display(), error = %e, "toggle config malformed");
-            None
+            return None;
+        }
+    };
+
+    // Reject out-of-range values that would overflow downstream arithmetic
+    // (the scanner multiplies lookback_seconds by NS_PER_SEC; TogglePoller
+    // multiplies duration_seconds by 1_000). Treated as malformed, matching
+    // the absent/malformed -> off contract.
+    if !(0..=MAX_LOOKBACK_SECONDS).contains(&cfg.lookback_seconds) {
+        warn!(
+            path = %path.display(),
+            lookback_seconds = cfg.lookback_seconds,
+            "toggle lookback_seconds out of range"
+        );
+        return None;
+    }
+    if let Some(d) = cfg.duration_seconds {
+        if !(0..=MAX_DURATION_SECONDS).contains(&d) {
+            warn!(
+                path = %path.display(),
+                duration_seconds = d,
+                "toggle duration_seconds out of range"
+            );
+            return None;
         }
     }
+
+    Some(cfg)
 }
 
 /// Reads a toggle JSON file and drives `Toggle` state transitions.
@@ -245,6 +275,51 @@ mod tests {
         write_toggle(&path, r#"{"jfr_enabled": false, "lookback_seconds": 300}"#);
         let cfg = read_toggle(&path).unwrap();
         assert!(!cfg.jfr_enabled);
+    }
+
+    // ── read_toggle range validation ──
+
+    #[test]
+    fn read_toggle_negative_lookback_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("toggle.json");
+        write_toggle(&path, r#"{"jfr_enabled": true, "lookback_seconds": -1}"#);
+        assert!(read_toggle(&path).is_none());
+    }
+
+    #[test]
+    fn read_toggle_lookback_above_overflow_bound_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("toggle.json");
+        let too_big = MAX_LOOKBACK_SECONDS + 1;
+        write_toggle(
+            &path,
+            &format!(r#"{{"jfr_enabled": true, "lookback_seconds": {too_big}}}"#),
+        );
+        assert!(read_toggle(&path).is_none());
+    }
+
+    #[test]
+    fn read_toggle_lookback_at_overflow_bound_accepted() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("toggle.json");
+        write_toggle(
+            &path,
+            &format!(r#"{{"jfr_enabled": true, "lookback_seconds": {MAX_LOOKBACK_SECONDS}}}"#),
+        );
+        let cfg = read_toggle(&path).unwrap();
+        assert_eq!(cfg.lookback_seconds, MAX_LOOKBACK_SECONDS);
+    }
+
+    #[test]
+    fn read_toggle_negative_duration_rejected() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("toggle.json");
+        write_toggle(
+            &path,
+            r#"{"jfr_enabled": true, "lookback_seconds": 300, "duration_seconds": -5}"#,
+        );
+        assert!(read_toggle(&path).is_none());
     }
 
     // ── Toggle ──

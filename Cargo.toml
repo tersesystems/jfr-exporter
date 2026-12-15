@@ -50,3 +50,6 @@ pub_underscore_fields = "allow"
 
 [profile.release]
 strip = true
+# Arithmetic bugs (e.g. an absurd toggle lookback_seconds overflowing the
+# backfill window math) must panic, not wrap silently in production.
+overflow-checks = true

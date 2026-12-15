@@ -3,6 +3,9 @@ mod scanner;
 mod toggle;
 mod uploader;
 
+#[cfg(test)]
+mod emulator_tests;
+
 use anyhow::Result;
 use clap::Parser;
 use std::sync::Arc;
@@ -108,7 +111,8 @@ pub(crate) fn now_ms() -> i64 {
         .unwrap_or(0)
 }
 
-/// Build an S3 client, applying force_path_style + endpoint when using MinIO.
+/// Build an S3 client, applying force_path_style + endpoint when a custom
+/// endpoint is configured (e.g. AWS Emulator for local development).
 async fn build_s3_client(endpoint: Option<&str>) -> aws_sdk_s3::Client {
     let s3_base = aws_config::defaults(aws_config::BehaviorVersion::latest())
         .region(aws_config::Region::new(
@@ -146,7 +150,9 @@ async fn main() -> Result<()> {
         "exporter starting"
     );
 
-    // Build AWS S3 client. force_path_style is required for MinIO compatibility.
+    // Build AWS S3 client. force_path_style is required for custom endpoints
+    // (the AWS Emulator serves S3 on an IP endpoint, so the bucket must go in
+    // the request path).
     let s3_client = build_s3_client(config.s3_endpoint.as_deref()).await;
 
     // Build uploader

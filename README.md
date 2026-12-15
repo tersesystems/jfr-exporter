@@ -50,7 +50,7 @@ jfr-exporter --jfr-dir /jfr --toggle /config/toggle.json --service customers --p
 | `FLIGHTPATH_S3_BUCKET` | *(required)* | Target S3 bucket |
 | `FLIGHTPATH_S3_PREFIX` | `jfr-raw` | Key prefix |
 | `FLIGHTPATH_S3_REGION` | — | AWS region |
-| `FLIGHTPATH_S3_ENDPOINT` | — | Custom endpoint (e.g. MinIO; enables path-style addressing) |
+| `FLIGHTPATH_S3_ENDPOINT` | — | Custom endpoint (e.g. AWS Emulator; enables path-style addressing) |
 | `FLIGHTPATH_REDACT_PATH` | — | Path to a `jfr-redact` binary; empty disables redaction |
 | `FLIGHTPATH_RETRY_MAX_ATTEMPTS` | `3` | S3 PutObject retry attempts |
 | `FLIGHTPATH_RETRY_BASE_DELAY_MS` | `1000` | Exponential backoff base delay |
@@ -77,6 +77,21 @@ cargo test --locked
 ```
 
 The Docker image bundles the optional [jfr-redact](https://github.com/parttimenerd/jfr-redact) GraalVM binary; enable it per-container by setting `FLIGHTPATH_REDACT_PATH=/usr/local/bin/jfr-redact`.
+
+## Local development with AWS Emulator
+
+The `#[ignore]`-gated integration tests run against [AWS Emulator](https://github.com/aws/aws-emulator), AWS's official local emulator of the AWS APIs.
+
+```sh
+dev/run-aws-emulator.sh up          # build + run the emulator, write dev/aws-emulator.env
+source dev/aws-emulator.env         # endpoint, generated credentials, CA bundle, FLIGHTPATH_* vars
+cargo test --locked -- --ignored    # the S3 integration tests
+dev/run-aws-emulator.sh down
+```
+
+Requires Docker (any architecture; the script picks the matching emulator package). The emulator keeps state in memory only and regenerates credentials and its CA certificate on every start — always `source dev/aws-emulator.env` after an `up`. The tests create the `jfr-exporter-test` bucket themselves when missing.
+
+One gotcha: the Rust SDK does not read `AWS_CA_BUNDLE` (that's for the CLI and other SDKs) — its TLS trust loading honors `SSL_CERT_FILE`, which `dev/aws-emulator.env` also exports.
 
 ## License
 

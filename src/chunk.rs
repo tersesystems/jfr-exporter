@@ -204,6 +204,36 @@ mod tests {
         assert!(!is_closed(Path::new("/nonexistent.jfr")));
     }
 
+    // ---- golden JFR conformance (real JVM output) ----
+
+    /// Byte-exact assertions against a real JVM-written recording, committed
+    /// at testdata/golden.jfr (OpenJDK 25, `java -XX:StartFlightRecording`
+    /// with dumponexit, so the file is one complete chunk). Pins the header
+    /// layout this module parses: if a JDK changes these offsets, this fails
+    /// long before production does.
+    #[test]
+    fn golden_jfr_chunk_header_conformance() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("testdata/golden.jfr");
+        let data = std::fs::read(&path).expect("golden fixture should exist");
+
+        // Real JFR chunk magic is "FLR\0".
+        assert_eq!(&data[0..4], &[0x46, 0x4c, 0x52, 0x00]);
+        // Declared chunk size (offset 8) equals the file size for a
+        // complete single-chunk recording.
+        let declared = i64::from_be_bytes(data[8..16].try_into().unwrap());
+        assert_eq!(declared, data.len() as i64);
+        // Recording start time in nanoseconds (offset 32) — embedded
+        // generation-time constant keeps this deterministic.
+        let start = i64::from_be_bytes(data[32..40].try_into().unwrap());
+        assert_eq!(start, 1_797_358_724_201_450_000);
+        // State byte (offset 64) is 0x00 (COMPLETE) once the JVM closes it.
+        assert_eq!(data[64], 0x00);
+
+        // The parsing functions must agree with the raw bytes.
+        assert!(is_closed(&path), "a complete single-chunk recording must be closed");
+        assert_eq!(start_time_ns(&path).unwrap(), start);
+    }
+
     // ---- has_marker ----
 
     #[test]

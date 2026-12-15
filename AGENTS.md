@@ -43,8 +43,8 @@ Dependencies are exactly pinned (`=` versions) — update deliberately, keep `Ca
 - **Toggle:** `read_toggle()` returns `None` for absent/malformed/missing-fields/out-of-range values — treated as off. Out-of-range means negative or above the overflow-safe bounds (`MAX_LOOKBACK_SECONDS`, `MAX_DURATION_SECONDS`) protecting the backfill/duration arithmetic. OFF→ON fires backfill with `lookback_seconds`.
 - **Backfill:** uploads closed chunks within `[now - lookback_seconds, now]`, sorted ascending, bounded by a tokio `Semaphore` pool.
 - **Chunk-state cache:** `known_marked` `HashSet` capped at 10,000 entries, pruned each tick.
-- **Shutdown:** SIGINT/SIGTERM drains (keeps scanning) for `FLIGHTPATH_SHUTDOWN_DRAIN_MS` before exiting.
-- **Env prefix:** configuration env vars use the `FLIGHTPATH_*` prefix (see README table). Do not rename without coordinating deployments.
+- **Shutdown:** SIGINT/SIGTERM drains (keeps scanning) for `JFR_EXPORTER_SHUTDOWN_DRAIN_MS` before exiting.
+- **Env prefix:** configuration env vars use the `JFR_EXPORTER_*` prefix (see README table). Do not rename without coordinating deployments.
 
 ## Conventions
 

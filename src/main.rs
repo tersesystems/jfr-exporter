@@ -58,7 +58,7 @@ struct Config {
 
 impl Config {
     fn from_env() -> Result<Self> {
-        let upload_threads = std::env::var("FLIGHTPATH_UPLOAD_THREADS")
+        let upload_threads = std::env::var("JFR_EXPORTER_UPLOAD_THREADS")
             .ok()
             .and_then(|v| v.parse().ok())
             .filter(|&n| n > 0)
@@ -69,18 +69,18 @@ impl Config {
             });
 
         Ok(Self {
-            s3_bucket: require_env("FLIGHTPATH_S3_BUCKET")?,
-            s3_prefix: std::env::var("FLIGHTPATH_S3_PREFIX")
+            s3_bucket: require_env("JFR_EXPORTER_S3_BUCKET")?,
+            s3_prefix: std::env::var("JFR_EXPORTER_S3_PREFIX")
                 .unwrap_or_else(|_| "jfr-raw".into()),
-            s3_endpoint: std::env::var("FLIGHTPATH_S3_ENDPOINT").ok(),
-            redact_path: std::env::var("FLIGHTPATH_REDACT_PATH").ok(),
-            max_retries: env_parse("FLIGHTPATH_RETRY_MAX_ATTEMPTS", 3),
-            base_delay_ms: env_parse("FLIGHTPATH_RETRY_BASE_DELAY_MS", 1000.0_f64),
-            max_jitter_ms: env_parse("FLIGHTPATH_RETRY_MAX_JITTER_MS", 30000.0_f64),
-            toggle_poll_ms: env_parse("FLIGHTPATH_TOGGLE_POLL_MS", 30000_u64).max(1),
-            scan_interval_ms: env_parse("FLIGHTPATH_SCAN_INTERVAL_MS", 5000_u64).max(1),
+            s3_endpoint: std::env::var("JFR_EXPORTER_S3_ENDPOINT").ok(),
+            redact_path: std::env::var("JFR_EXPORTER_REDACT_PATH").ok(),
+            max_retries: env_parse("JFR_EXPORTER_RETRY_MAX_ATTEMPTS", 3),
+            base_delay_ms: env_parse("JFR_EXPORTER_RETRY_BASE_DELAY_MS", 1000.0_f64),
+            max_jitter_ms: env_parse("JFR_EXPORTER_RETRY_MAX_JITTER_MS", 30000.0_f64),
+            toggle_poll_ms: env_parse("JFR_EXPORTER_TOGGLE_POLL_MS", 30000_u64).max(1),
+            scan_interval_ms: env_parse("JFR_EXPORTER_SCAN_INTERVAL_MS", 5000_u64).max(1),
             upload_threads,
-            shutdown_drain_ms: env_parse("FLIGHTPATH_SHUTDOWN_DRAIN_MS", 35000_u64),
+            shutdown_drain_ms: env_parse("JFR_EXPORTER_SHUTDOWN_DRAIN_MS", 35000_u64),
         })
     }
 

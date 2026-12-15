@@ -25,14 +25,14 @@ use crate::scanner::Scanner;
 use crate::uploader::{S3Putter, Uploader};
 
 fn emulator_endpoint() -> String {
-    std::env::var("FLIGHTPATH_S3_ENDPOINT").expect(
-        "FLIGHTPATH_S3_ENDPOINT is not set — run dev/run-aws-emulator.sh and source dev/aws-emulator.env",
+    std::env::var("JFR_EXPORTER_S3_ENDPOINT").expect(
+        "JFR_EXPORTER_S3_ENDPOINT is not set — run dev/run-aws-emulator.sh and source dev/aws-emulator.env",
     )
 }
 
 fn emulator_bucket() -> String {
-    std::env::var("FLIGHTPATH_S3_BUCKET").expect(
-        "FLIGHTPATH_S3_BUCKET is not set — run dev/run-aws-emulator.sh and source dev/aws-emulator.env",
+    std::env::var("JFR_EXPORTER_S3_BUCKET").expect(
+        "JFR_EXPORTER_S3_BUCKET is not set — run dev/run-aws-emulator.sh and source dev/aws-emulator.env",
     )
 }
 

@@ -80,4 +80,4 @@ The Docker image bundles the optional [jfr-redact](https://github.com/parttimene
 
 ## License
 
-Part of the flightpath JFR diagnostics pipeline.
+Distributed under the [MIT license](LICENSE). Part of the flightpath JFR diagnostics pipeline.

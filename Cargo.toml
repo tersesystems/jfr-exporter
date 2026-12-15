@@ -3,6 +3,7 @@ name = "jfr-exporter"
 version = "0.1.0"
 edition = "2021"
 description = "Sidecar that uploads closed JFR chunk files from a local directory to S3 when a toggle flips"
+license = "MIT"
 
 [[bin]]
 name = "jfr-exporter"

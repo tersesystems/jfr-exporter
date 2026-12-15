@@ -1,0 +1,16 @@
+{
+  "scripts": {
+    "build": {
+      "command": "cargo build --release --locked"
+    },
+    "test": {
+      "command": "cargo test --locked"
+    },
+    "lint": {
+      "command": "cargo clippy --locked -- -D warnings"
+    }
+  },
+  "worktree": {
+    "setup": "cargo build --locked"
+  }
+}
